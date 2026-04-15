@@ -1,0 +1,63 @@
+version: "3.8"
+
+services:
+  # AWS LocalStack - Emula S3, Lambda, DynamoDB, etc.
+  localstack:
+    container_name: localstack
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"              # Puerto principal para todos los servicios AWS
+      - "4510-4559:4510-4559"    # Rango para servicios adicionales
+    environment:
+      - SERVICES=s3,lambda,dynamodb,apigateway,cloudwatch,iam,ec2,rds,cloudformation
+      - LAMBDA_EXECUTOR=docker
+      - PERSISTENCE=1
+      - DEFAULT_REGION=us-east-1
+      - DEBUG=0
+    volumes:
+      - localstack-data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock   # Necesario para ejecutar Lambdas
+    networks:
+      - emuladores-net
+    restart: unless-stopped
+
+  # Google Cloud Pub/Sub Emulator
+  gcp-pubsub:
+    container_name: gcp-pubsub-emulator
+    image: google/cloud-sdk:emulators
+    command: gcloud beta emulators pubsub start --host-port=0.0.0.0:8085
+    ports:
+      - "8085:8085"
+    environment:
+      - PUBSUB_PROJECT_ID=local-project   # Opcional: define un project ID por defecto
+    volumes:
+      - gcp-pubsub-data:/root/.config/gcloud/emulators   # Persiste la configuración
+    networks:
+      - emuladores-net
+    restart: unless-stopped
+
+  # Azure Azurite (Storage: Blob, Queue, Table)
+  azurite:
+    container_name: azurite
+    image: mcr.microsoft.com/azure-storage/azurite
+    ports:
+      - "10000:10000"   # Blob
+      - "10001:10001"   # Queue
+      - "10002:10002"   # Table
+    # Opcional: persistencia de datos
+    # volumes:
+    #   - azurite-data:/data
+    networks:
+      - emuladores-net
+    restart: unless-stopped
+
+# Volúmenes para persistencia de datos
+volumes:
+  localstack-data:
+  gcp-pubsub-data:
+  # azurite-data:   # Descomentar si se usa el volumen de Azurite
+
+# Red común para comunicación entre contenedores
+networks:
+  emuladores-net:
+    driver: bridge
