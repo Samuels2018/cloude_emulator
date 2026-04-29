@@ -21,6 +21,21 @@ services:
       - emuladores-net
     restart: unless-stopped
 
+  # Interfaz gráfica para LocalStack
+  localstack-ui:
+    container_name: localstack-dashboard
+    image: chriscodex/localstack-dashboard:latest
+    ports:
+      - "8080:8080"                    # Puerto para acceder a la UI desde tu navegador
+    environment:
+      - LOCALSTACK_HOST=localstack     # Nombre del contenedor de LocalStack
+      - LOCALSTACK_PORT=4566
+    depends_on:
+      - localstack
+    networks:
+      - emuladores-net
+    restart: unless-stopped
+
   # Google Cloud Pub/Sub Emulator
   gcp-pubsub:
     container_name: gcp-pubsub-emulator
